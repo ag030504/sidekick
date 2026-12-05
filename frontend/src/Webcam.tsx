@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { drawAnnotations } from "./annotations";
 import {
   CAMERA_IDEAL_HEIGHT,
   CAMERA_IDEAL_WIDTH,
   CAMERA_STORAGE_KEY,
 } from "./config";
+import type { Annotation } from "./types";
 
 type Props = {
   videoRef: RefObject<HTMLVideoElement | null>;
+  annotations?: Annotation[];
 };
 
 function cameraErrorMessage(err: unknown): string {
@@ -20,7 +23,8 @@ function cameraErrorMessage(err: unknown): string {
 }
 
 /** Live camera preview with a picker, so the iPhone Continuity Camera can be chosen. */
-export default function Webcam({ videoRef }: Props) {
+export default function Webcam({ videoRef, annotations = [] }: Props) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
   const [cameraId, setCameraId] = useState<string>(
     () => localStorage.getItem(CAMERA_STORAGE_KEY) ?? "",
@@ -80,6 +84,23 @@ export default function Webcam({ videoRef }: Props) {
     };
   }, [cameraId, videoRef, refreshCameras]);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas) return;
+
+    const redraw = () => drawAnnotations(canvas, video, annotations);
+    redraw();
+
+    const observer = new ResizeObserver(redraw);
+    observer.observe(video);
+    video.addEventListener("loadedmetadata", redraw);
+    return () => {
+      observer.disconnect();
+      video.removeEventListener("loadedmetadata", redraw);
+    };
+  }, [annotations, videoRef]);
+
   function pickCamera(id: string) {
     localStorage.setItem(CAMERA_STORAGE_KEY, id);
     setCameraId(id);
@@ -89,13 +110,16 @@ export default function Webcam({ videoRef }: Props) {
     <div className="panel">
       <div className="panel-label">You</div>
       {/* Not mirrored: the camera looks down at the paper, and a mirror would flip the writing. */}
-      <video
-        className="video-frame"
-        ref={videoRef}
-        autoPlay
-        playsInline
-        muted
-      />
+      <div className="video-stage">
+        <video
+          className="video-frame"
+          ref={videoRef}
+          autoPlay
+          playsInline
+          muted
+        />
+        <canvas className="annotation-canvas" ref={canvasRef} />
+      </div>
       {error && <p className="error">{error}</p>}
       <label className="camera-picker">
         Camera

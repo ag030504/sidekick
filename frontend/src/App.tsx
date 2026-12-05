@@ -8,7 +8,7 @@ import {
 import { speak, stopSpeaking } from "./speech";
 import StepList from "./StepList";
 import TutorialPlayer from "./TutorialPlayer";
-import type { CheckResult, StepScript, Verdict } from "./types";
+import type { Annotation, CheckResult, StepScript, Verdict } from "./types";
 import { useCoachLoop } from "./useCoachLoop";
 import Webcam from "./Webcam";
 import type { YouTubePlayer } from "./youtube";
@@ -24,6 +24,7 @@ export default function App() {
     () => new Set(),
   );
   const [caption, setCaption] = useState<string | null>(null);
+  const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [lastVerdict, setLastVerdict] = useState<Verdict | null>(null);
   const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
   const [showDebug, setShowDebug] = useState(false);
@@ -91,6 +92,7 @@ export default function App() {
     setLoading(true);
     setError(null);
     setCaption(null);
+    setAnnotations([]);
     setLastVerdict(null);
     setCompletedSteps(new Set());
     try {
@@ -113,6 +115,7 @@ export default function App() {
     clearReplayTimer();
     setStepIndex(index);
     setCaption(null);
+    setAnnotations([]);
     lastMistakeRef.current = null;
     playerRef.current?.seekTo(script.steps[index].start_sec, true);
     playerRef.current?.playVideo();
@@ -122,11 +125,13 @@ export default function App() {
     if (coaching) {
       clearReplayTimer();
       stopSpeaking();
+      setAnnotations([]);
       setCoaching(false);
       return;
     }
     setError(null);
     setCaption(null);
+    setAnnotations([]);
     lastMistakeRef.current = null;
     setCoaching(true);
   }
@@ -138,6 +143,7 @@ export default function App() {
       setLastLatencyMs(result.latency_ms);
       setLastVerdict(result.verdict);
       setError(null);
+      setAnnotations(result.verdict === "mistake" ? result.annotations : []);
 
       if (!script || !currentStep) return;
 
@@ -276,7 +282,7 @@ export default function App() {
             Load a tutorial to see it here.
           </div>
         )}
-        <Webcam videoRef={cameraRef} />
+        <Webcam videoRef={cameraRef} annotations={annotations} />
       </section>
 
       {script && currentStep && (
