@@ -3,37 +3,49 @@
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  margin-top: 16px;
+  margin-top: 20px;
 }
 
 .askzoe-btn {
-  padding: 0.5em 1.2em;
-  border: 2px solid #7cc4ff;
-  border-radius: 8px;
-  background: #132333;
-  color: #f5f6f7;
-  font-weight: 700;
+  padding: 10px 22px;
+  border: 1px solid #d8ceba;
+  border-radius: 999px;
+  background: #faf6ee;
+  color: #1d1b19;
+  font-weight: 600;
   user-select: none;
   touch-action: none;
+  box-shadow: 0 2px 8px rgba(29, 27, 25, 0.06);
+}
+
+.askzoe-btn:hover:not(:disabled) {
+  background: #efe9dc;
+  border-color: #cabfa9;
 }
 
 .askzoe-btn-listening {
-  background: #ffd400;
-  border-color: #ffd400;
-  color: #000;
+  background: #d0312d;
+  border-color: #d0312d;
+  color: #faf6ee;
+}
+
+.askzoe-btn-listening:hover:not(:disabled) {
+  background: #b82824;
+  border-color: #b82824;
 }
 
 .askzoe-hint {
-  color: #b8bec7;
-  font-size: 0.85rem;
+  color: #6b645a;
+  font-size: 14px;
 }
 
 .askzoe-captions {
-  margin-top: 12px;
-  padding: 16px 20px;
-  border: 2px solid #7cc4ff;
-  border-radius: 12px;
-  background: #141c24;
+  margin-top: 14px;
+  padding: 20px 24px;
+  border: 1px solid #e4dccb;
+  border-radius: 16px;
+  background: #faf6ee;
+  box-shadow: 0 8px 24px rgba(29, 27, 25, 0.07);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -41,20 +53,20 @@
 
 .askzoe-question {
   margin: 0;
-  color: #b8bec7;
-  font-size: 1.15rem;
+  color: #6b645a;
+  font-size: 17px;
 }
 
 .askzoe-answer {
   margin: 0;
-  color: #f5f6f7;
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.3;
+  color: #1d1b19;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
 .askzoe-error {
   margin: 0;
-  color: #ff6b6b;
-  font-weight: 700;
+  color: #d0312d;
+  font-weight: 600;
 }

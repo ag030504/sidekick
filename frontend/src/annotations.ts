@@ -1,12 +1,18 @@
 /** Draws CheckResult annotations onto an overlay canvas scaled to an object-fit: contain video. */
 
+import rough from "roughjs";
 import type { Annotation } from "./types";
 
 const COORD_MAX = 1000;
-const STROKE_COLOR = "#ffd400";
-const OUTLINE_COLOR = "#000000";
-const LABEL_BG = "rgba(14, 16, 19, 0.88)";
-const POINT_RADIUS = 12;
+const STROKE_COLOR = "#d0312d";
+const STROKE_WIDTH = 4;
+const ROUGHNESS = 1.5;
+const BOWING = 1.2;
+const LABEL_BG = "rgba(250, 246, 238, 0.94)";
+const LABEL_BORDER = "#d0312d";
+const LABEL_TEXT = "#1d1b19";
+const POINT_DIAMETER = 34;
+const POINT_RADIUS = POINT_DIAMETER / 2;
 const ARROW_HEAD_LEN = 18;
 const ARROW_HEAD_ANGLE = Math.PI / 6;
 
@@ -43,46 +49,30 @@ function drawLabel(
   maxW: number,
   maxH: number,
 ): void {
-  const padX = 8;
-  const padY = 5;
-  ctx.font = "700 18px system-ui, -apple-system, sans-serif";
+  const padX = 10;
+  const padY = 6;
+  const radius = 6;
+  ctx.font = "700 17px system-ui, -apple-system, sans-serif";
   ctx.textBaseline = "top";
   const textW = ctx.measureText(label).width;
   const boxW = textW + padX * 2;
-  const boxH = 22 + padY * 2;
+  const boxH = 21 + padY * 2;
 
   const x = Math.min(Math.max(4, anchorX), Math.max(4, maxW - boxW - 4));
   const y = Math.min(Math.max(4, anchorY), Math.max(4, maxH - boxH - 4));
 
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, boxW, boxH, radius);
   ctx.fillStyle = LABEL_BG;
-  ctx.fillRect(x, y, boxW, boxH);
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = STROKE_COLOR;
-  ctx.strokeRect(x, y, boxW, boxH);
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = LABEL_BORDER;
+  ctx.stroke();
 
-  ctx.fillStyle = STROKE_COLOR;
+  ctx.fillStyle = LABEL_TEXT;
   ctx.fillText(label, x + padX, y + padY);
-}
-
-function strokeWithOutline(
-  ctx: CanvasRenderingContext2D,
-  drawPath: () => void,
-  lineWidth: number,
-): void {
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-
-  ctx.beginPath();
-  drawPath();
-  ctx.lineWidth = lineWidth + 4;
-  ctx.strokeStyle = OUTLINE_COLOR;
-  ctx.stroke();
-
-  ctx.beginPath();
-  drawPath();
-  ctx.lineWidth = lineWidth;
-  ctx.strokeStyle = STROKE_COLOR;
-  ctx.stroke();
+  ctx.restore();
 }
 
 export function drawAnnotations(
@@ -114,15 +104,25 @@ export function drawAnnotations(
   const toX = (val: number) => rect.offsetX + (val / COORD_MAX) * rect.width;
   const toY = (val: number) => rect.offsetY + (val / COORD_MAX) * rect.height;
 
-  for (const ann of annotations) {
+  const rc = rough.canvas(canvas);
+  const penOptions = {
+    stroke: STROKE_COLOR,
+    strokeWidth: STROKE_WIDTH,
+    roughness: ROUGHNESS,
+    bowing: BOWING,
+  };
+
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  annotations.forEach((ann, index) => {
+    // Deterministic seed keeps hand-drawn strokes steady across resize redraws.
+    const seed = index + 1;
+
     if (ann.kind === "point" && ann.x !== null && ann.y !== null) {
       const cx = toX(ann.x);
       const cy = toY(ann.y);
-      strokeWithOutline(
-        ctx,
-        () => ctx.arc(cx, cy, POINT_RADIUS, 0, Math.PI * 2),
-        4,
-      );
+      rc.circle(cx, cy, POINT_DIAMETER, { ...penOptions, seed });
       drawLabel(ctx, ann.label, cx + POINT_RADIUS + 8, cy - 14, boxW, boxH);
     } else if (ann.kind === "box" && ann.box && ann.box.length === 4) {
       const [ymin, xmin, ymax, xmax] = ann.box;
@@ -130,8 +130,8 @@ export function drawAnnotations(
       const y = toY(ymin);
       const w = toX(xmax) - x;
       const h = toY(ymax) - y;
-      strokeWithOutline(ctx, () => ctx.rect(x, y, w, h), 4);
-      drawLabel(ctx, ann.label, x, y - 36, boxW, boxH);
+      rc.rectangle(x, y, w, h, { ...penOptions, seed });
+      drawLabel(ctx, ann.label, x, y - 38, boxW, boxH);
     } else if (ann.kind === "arrow" && ann.start && ann.end) {
       const x1 = toX(ann.start.x);
       const y1 = toY(ann.start.y);
@@ -143,18 +143,17 @@ export function drawAnnotations(
       const head2X = x2 - ARROW_HEAD_LEN * Math.cos(angle + ARROW_HEAD_ANGLE);
       const head2Y = y2 - ARROW_HEAD_LEN * Math.sin(angle + ARROW_HEAD_ANGLE);
 
-      strokeWithOutline(
+      rc.line(x1, y1, x2, y2, { ...penOptions, seed });
+      rc.line(head1X, head1Y, x2, y2, { ...penOptions, seed: seed + 101 });
+      rc.line(head2X, head2Y, x2, y2, { ...penOptions, seed: seed + 202 });
+      drawLabel(
         ctx,
-        () => {
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.moveTo(head1X, head1Y);
-          ctx.lineTo(x2, y2);
-          ctx.lineTo(head2X, head2Y);
-        },
-        5,
+        ann.label,
+        (x1 + x2) / 2 + 10,
+        (y1 + y2) / 2 - 16,
+        boxW,
+        boxH,
       );
-      drawLabel(ctx, ann.label, (x1 + x2) / 2 + 10, (y1 + y2) / 2 - 16, boxW, boxH);
     }
-  }
+  });
 }

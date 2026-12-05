@@ -103,12 +103,12 @@ export default function App() {
     void animateCard(
       cardScope.current,
       {
-        borderColor: ["#ffd400", "#3ddc84", "#3ddc84", "#ffd400"],
+        borderColor: ["#e4dccb", "#2f6b4f", "#2f6b4f", "#e4dccb"],
         boxShadow: [
-          "0 0 0 0px rgba(61, 220, 132, 0)",
-          "0 0 0 6px rgba(61, 220, 132, 0.55)",
-          "0 0 0 10px rgba(61, 220, 132, 0)",
-          "0 0 0 0px rgba(61, 220, 132, 0)",
+          "0 8px 24px rgba(29, 27, 25, 0.07)",
+          "0 0 0 6px rgba(47, 107, 79, 0.35)",
+          "0 0 0 10px rgba(47, 107, 79, 0)",
+          "0 8px 24px rgba(29, 27, 25, 0.07)",
         ],
       },
       { duration: 0.75, ease: "easeOut" },

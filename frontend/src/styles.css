@@ -1,20 +1,20 @@
-/* Calm, ink-and-paper dark theme designed to stay readable from 3 meters away. */
+/* Teacher's red pen on rice paper — calm calligraphy studio theme, readable from 3m away. */
 :root {
-  --bg: #0f0f10;
-  --panel: #18181b;
-  --panel-border: rgba(255, 255, 255, 0.06);
-  --surface-subtle: #111113;
-  --text: #f4f4f5;
-  --muted: #a1a1aa;
-  --accent: #c8102e;
-  --accent-hover: #df1839;
-  --secondary-bg: #27272a;
-  --secondary-hover: #323236;
-  --amber: #ffb020;
-  --ok: #3ddc84;
-  --error: #f87171;
+  --bg: #f4efe4;
+  --panel: #faf6ee;
+  --panel-border: #e4dccb;
+  --surface-subtle: #efe9dc;
+  --text: #1d1b19;
+  --muted: #6b645a;
+  --accent: #d0312d;
+  --accent-hover: #b82824;
+  --paper-light: #faf6ee;
+  --secondary-bg: #e7dfd0;
+  --secondary-hover: #dcd3c1;
+  --ok: #2f6b4f;
+  --error: #d0312d;
   --radius: 16px;
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow: 0 8px 24px rgba(29, 27, 25, 0.07);
 
   font-family:
     system-ui,
@@ -47,7 +47,7 @@ select {
 
 button {
   padding: 10px 20px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--panel-border);
   border-radius: 999px;
   background: transparent;
   color: var(--text);
@@ -60,19 +60,19 @@ button {
 }
 
 button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(29, 27, 25, 0.05);
+  border-color: #cfc5b1;
 }
 
 button:disabled {
-  opacity: 0.35;
+  opacity: 0.38;
   cursor: default;
 }
 
-/* Load button: subtle grey solid pill. */
+/* Load button: subtle warm stone solid pill. */
 button[type="submit"] {
   padding: 10px 22px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid #d8ceba;
   border-radius: 999px;
   background: var(--secondary-bg);
   color: var(--text);
@@ -81,7 +81,7 @@ button[type="submit"] {
 
 button[type="submit"]:hover:not(:disabled) {
   background: var(--secondary-hover);
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: #cabfa9;
 }
 
 .app {
@@ -129,7 +129,7 @@ button[type="submit"]:hover:not(:disabled) {
 }
 
 .url-form input:focus {
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: #bfb5a2;
 }
 
 .status {
@@ -186,7 +186,7 @@ button[type="submit"]:hover:not(:disabled) {
   position: relative;
   border-radius: var(--radius);
   overflow: hidden;
-  background: #000;
+  background: var(--text);
 }
 
 .annotation-canvas {
@@ -201,7 +201,7 @@ button[type="submit"]:hover:not(:disabled) {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
-  background: #000;
+  background: var(--text);
   border-radius: var(--radius);
   overflow: hidden;
   object-fit: contain;
@@ -235,7 +235,7 @@ button[type="submit"]:hover:not(:disabled) {
 }
 
 .camera-picker select:focus {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: #bfb5a2;
 }
 
 .steps {
@@ -301,7 +301,7 @@ button[type="submit"]:hover:not(:disabled) {
 /* Previous / Next: quiet ghost buttons. */
 .step-nav button {
   padding: 8px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--panel-border);
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
@@ -310,8 +310,8 @@ button[type="submit"]:hover:not(:disabled) {
 }
 
 .step-nav button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(29, 27, 25, 0.04);
+  border-color: #cfc5b1;
   color: var(--text);
 }
 
@@ -341,7 +341,7 @@ button[type="submit"]:hover:not(:disabled) {
 }
 
 .coach-caption-mistake {
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .coach-caption-done {
@@ -366,7 +366,7 @@ button[type="submit"]:hover:not(:disabled) {
 .step {
   position: relative;
   display: grid;
-  grid-template-columns: 2em minmax(0, 1fr) auto;
+  grid-template-columns: 2.2em minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
   width: 100%;
@@ -381,7 +381,7 @@ button[type="submit"]:hover:not(:disabled) {
 }
 
 .step:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(29, 27, 25, 0.035);
   border-color: transparent;
 }
 
@@ -423,20 +423,45 @@ button[type="submit"]:hover:not(:disabled) {
   white-space: nowrap;
 }
 
+/* Vermilion chop seal stamp for completed steps in the step list. */
 .step-done .step-number {
-  color: var(--ok);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  font-size: 0;
+  color: transparent;
+  background: var(--accent);
+  border: 2px solid #a82320;
+  border-radius: 3px 5px 4px 2px / 4px 2px 5px 3px;
+  transform: rotate(-6deg);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(250, 246, 238, 0.35),
+    0 1px 2px rgba(29, 27, 25, 0.14);
+}
+
+.step-done .step-number::after {
+  content: "好";
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--paper-light);
 }
 
 .step-done-badge {
   margin-left: 10px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: rgba(61, 220, 132, 0.14);
-  color: var(--ok);
+  padding: 2px 8px;
+  border: 1.5px solid #a82320;
+  border-radius: 3px 5px 4px 2px / 4px 2px 5px 3px;
+  background: var(--accent);
+  color: var(--paper-light);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  transform: rotate(-5deg);
 }
 
 .coach-controls {
@@ -445,13 +470,13 @@ button[type="submit"]:hover:not(:disabled) {
   gap: 12px;
 }
 
-/* Primary action: ink red solid pill. */
+/* Primary action: vermilion solid pill. */
 .coach-btn {
   padding: 10px 24px;
   border: 1px solid var(--accent);
   border-radius: 999px;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--paper-light);
   font-weight: 600;
 }
 
@@ -460,16 +485,16 @@ button[type="submit"]:hover:not(:disabled) {
   border-color: var(--accent-hover);
 }
 
-/* Stop button: subtle grey solid pill. */
+/* Stop button: subtle warm stone solid pill. */
 .coach-btn-stop {
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: #d8ceba;
   background: var(--secondary-bg);
   color: var(--text);
 }
 
 .coach-btn-stop:hover:not(:disabled) {
   background: var(--secondary-hover);
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: #cabfa9;
 }
 
 .status-pill {
@@ -486,14 +511,14 @@ button[type="submit"]:hover:not(:disabled) {
 }
 
 .status-pill-watching {
-  border-color: rgba(61, 220, 132, 0.28);
-  background: rgba(61, 220, 132, 0.1);
+  border-color: rgba(47, 107, 79, 0.35);
+  background: rgba(47, 107, 79, 0.1);
   color: var(--ok);
 }
 
 .status-pill-idle {
   border-color: var(--panel-border);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-subtle);
   color: var(--muted);
 }
 
@@ -514,7 +539,7 @@ button[type="submit"]:hover:not(:disabled) {
 }
 
 .status-dot-looking {
-  background: var(--amber);
+  background: var(--accent);
   animation: pulse 1s ease-in-out infinite;
 }
 
@@ -546,9 +571,10 @@ button[type="submit"]:hover:not(:disabled) {
 .latency-badge {
   padding: 6px 12px;
   border-radius: 12px;
-  background: rgba(24, 24, 27, 0.92);
+  background: rgba(250, 246, 238, 0.94);
   border: 1px solid var(--panel-border);
   color: var(--text);
+  box-shadow: 0 4px 12px rgba(29, 27, 25, 0.08);
 }
 
 .latency-badge {
