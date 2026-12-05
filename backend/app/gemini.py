@@ -3,16 +3,17 @@
 import json
 import logging
 import time
-from typing import Any
+from itertools import pairwise
+from typing import Any, Self
 
 import httpx
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from app import config
-from app.models import Annotation, CheckResult, CheckVerdict, StepScript
+from app.models import Annotation, CheckResult, CheckVerdict, Step, StepScript
 from app.prompts import PromptLibrary
 
 logger = logging.getLogger(__name__)
@@ -39,6 +40,7 @@ _THINKING_LEVEL_MAP: dict[str, types.ThinkingLevel] = {
 }
 
 _VALID_CHECK_PROMPTS = frozenset({"check", "check_baseline"})
+_YOUTUBE_WATCH_URL_TEMPLATE = "https://www.youtube.com/watch?v={video_id}"
 
 _cached_client: tuple[str, genai.Client] | None = None
 _default_prompts: PromptLibrary | None = None
@@ -250,3 +252,86 @@ def check_frames(
         annotations=[],
         latency_ms=total_ms,
     )
+
+
+class StepList(BaseModel):
+    """Structured output schema Gemini fills for step script generation."""
+
+    steps: list[Step] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_step_order_and_bounds(self) -> Self:
+        expected_numbers = list(range(1, len(self.steps) + 1))
+        if [step.step for step in self.steps] != expected_numbers:
+            raise ValueError("steps must be numbered 1, 2, 3, ... in order")
+        for step in self.steps:
+            if step.start_sec >= step.end_sec:
+                raise ValueError("each step must have start_sec < end_sec")
+        for prev, curr in pairwise(self.steps):
+            if curr.start_sec < prev.start_sec or curr.end_sec < prev.end_sec:
+                raise ValueError("steps must be in chronological order")
+        return self
+
+
+def generate_step_script(
+    video_id: str,
+    *,
+    settings: config.Settings | None = None,
+    prompts: PromptLibrary | None = None,
+    client: genai.Client | None = None,
+) -> list[Step]:
+    """Call Gemini with a public YouTube URL and return the validated list of tutorial steps."""
+    active_settings = settings or config.load_settings()
+    active_prompts = prompts or _get_default_prompts()
+    gemini_client = client or get_client(active_settings)
+
+    prompt_text = active_prompts.fill("step_script")
+    watch_url = _YOUTUBE_WATCH_URL_TEMPLATE.format(video_id=video_id)
+    contents: list[Any] = [
+        types.Part(file_data=types.FileData(file_uri=watch_url)),
+        types.Part.from_text(text=prompt_text),
+    ]
+    gen_config = types.GenerateContentConfig(
+        response_mime_type="application/json",
+        response_schema=StepList,
+        http_options=types.HttpOptions(timeout=int(active_settings.script_timeout_sec * 1000)),
+    )
+
+    attempts = 1 + config.SCRIPT_PARSE_RETRIES
+
+    for attempt in range(1, attempts + 1):
+        attempt_start = time.perf_counter()
+        try:
+            response = gemini_client.models.generate_content(
+                model=active_settings.model_script,
+                contents=contents,
+                config=gen_config,
+            )
+        except (TimeoutError, httpx.TimeoutException) as exc:
+            raise GeminiTimeoutError("Gemini step script request timed out") from exc
+        except genai_errors.APIError as exc:
+            if exc.code in (408, 504) or exc.status == "DEADLINE_EXCEEDED":
+                raise GeminiTimeoutError("Gemini step script request timed out") from exc
+            raise GeminiError(f"Gemini API error ({exc.code}): {exc.message}") from exc
+        except httpx.HTTPError as exc:
+            raise GeminiError(f"Gemini HTTP error: {exc}") from exc
+
+        attempt_ms = round((time.perf_counter() - attempt_start) * 1000)
+        _log_usage(active_settings.model_script, attempt_ms, response)
+
+        raw_text = getattr(response, "text", None)
+        try:
+            if not raw_text or not raw_text.strip():
+                raise ValueError("empty response text")
+            return StepList.model_validate_json(raw_text).steps
+        except (ValidationError, ValueError) as exc:
+            logger.warning(
+                "Invalid step_script JSON from %s (attempt %d/%d) for %s: %s",
+                active_settings.model_script,
+                attempt,
+                attempts,
+                video_id,
+                exc,
+            )
+
+    raise GeminiError("Gemini returned an invalid step script")

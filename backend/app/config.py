@@ -17,6 +17,7 @@ MAX_CHECK_FRAMES = 6
 MAX_FRAME_BYTES = 500 * 1024
 ALLOWED_FRAME_MIME_TYPES = frozenset({"image/jpeg", "image/jpg"})
 CHECK_PARSE_RETRIES = 1
+SCRIPT_PARSE_RETRIES = 1
 UNSURE_FALLBACK_MESSAGE = "I couldn't see that clearly"
 
 
@@ -32,6 +33,7 @@ class Settings:
     check_thinking_level: str
     gemini_timeout_sec: float
     camera_view: str
+    script_timeout_sec: float = 120.0
 
 
 def load_settings() -> Settings:
@@ -44,5 +46,6 @@ def load_settings() -> Settings:
         check_media_resolution=os.environ.get("CHECK_MEDIA_RESOLUTION", "MEDIUM"),
         check_thinking_level=os.environ.get("CHECK_THINKING_LEVEL", "LOW"),
         gemini_timeout_sec=float(os.environ.get("GEMINI_TIMEOUT_SEC", "20")),
+        script_timeout_sec=float(os.environ.get("SCRIPT_TIMEOUT_SEC") or "120"),
         camera_view=os.environ.get("CAMERA_VIEW", "from above, looking down at the paper"),
     )

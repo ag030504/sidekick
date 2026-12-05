@@ -10,9 +10,10 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from app import config
+from app import config, gemini
+from app.gemini import StepList
 from app.main import app
-from app.routes.script import StepList, parse_youtube_video_id
+from app.routes.script import parse_youtube_video_id
 from app.script_store import ScriptStore
 
 client = TestClient(app)
@@ -51,6 +52,7 @@ def isolated_app_state() -> Iterator[None]:
         check_media_resolution="MEDIUM",
         check_thinking_level="MINIMAL",
         gemini_timeout_sec=20.0,
+        script_timeout_sec=120.0,
         camera_view="from above, looking down at the paper",
     )
     try:
@@ -62,7 +64,12 @@ def isolated_app_state() -> Iterator[None]:
 
 def _fake_gemini_response(payload: object) -> SimpleNamespace:
     text = payload if isinstance(payload, str) else json.dumps(payload)
-    usage = SimpleNamespace(prompt_token_count=1200, candidates_token_count=180, total_token_count=1380)
+    usage = SimpleNamespace(
+        prompt_token_count=1200,
+        candidates_token_count=180,
+        thoughts_token_count=0,
+        total_token_count=1380,
+    )
     return SimpleNamespace(text=text, usage_metadata=usage)
 
 
@@ -100,7 +107,7 @@ def test_post_script_rejects_non_youtube_urls(bad_url: str) -> None:
 
 def test_preloaded_script_returns_without_calling_gemini() -> None:
     with (
-        patch("app.routes.script.genai.Client") as mock_client_cls,
+        patch("app.gemini.generate_step_script") as mock_generate,
         patch("app.routes.script.urlopen") as mock_urlopen,
     ):
         response = client.post("/api/script", json={"url": "https://youtu.be/O6IE5-T_oZg?t=5"})
@@ -110,7 +117,7 @@ def test_preloaded_script_returns_without_calling_gemini() -> None:
     assert body["video_id"] == "O6IE5-T_oZg"
     assert body["source"] == "preloaded"
     assert len(body["steps"]) == 5
-    mock_client_cls.assert_not_called()
+    mock_generate.assert_not_called()
     mock_urlopen.assert_not_called()
 
 
@@ -128,8 +135,8 @@ def test_generated_script_stores_result_and_logs_usage(caplog: pytest.LogCapture
     ).encode("utf-8")
 
     with (
-        caplog.at_level(logging.INFO, logger="app.routes.script"),
-        patch("app.routes.script.genai.Client", return_value=mock_client),
+        caplog.at_level(logging.INFO, logger="app.gemini"),
+        patch("app.gemini.get_client", return_value=mock_client),
         patch("app.routes.script.urlopen", return_value=mock_oembed_resp) as mock_urlopen,
     ):
         first = client.post("/api/script", json={"url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3s"})
@@ -150,6 +157,7 @@ def test_generated_script_stores_result_and_logs_usage(caplog: pytest.LogCapture
     call_kwargs = mock_client.models.generate_content.call_args.kwargs
     assert call_kwargs["model"] == "gemini-4-neon"
     assert call_kwargs["config"].response_schema is StepList
+    assert call_kwargs["config"].http_options.timeout == 120_000
     assert call_kwargs["contents"][0].file_data.file_uri == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
     assert any(
         "model=gemini-4-neon" in rec.message and "total_tokens=1380" in rec.message for rec in caplog.records
@@ -161,7 +169,7 @@ def test_oembed_failure_sets_title_to_null() -> None:
     mock_client.models.generate_content.return_value = _fake_gemini_response({"steps": VALID_STEPS})
 
     with (
-        patch("app.routes.script.genai.Client", return_value=mock_client),
+        patch("app.gemini.get_client", return_value=mock_client),
         patch("app.routes.script.urlopen", side_effect=OSError("network down")),
     ):
         response = client.post("/api/script", json={"url": "https://www.youtube.com/watch?v=1234567890A"})
@@ -199,7 +207,7 @@ def test_endpoint_rejects_out_of_order_steps_from_gemini_after_retry() -> None:
     mock_client = MagicMock()
     mock_client.models.generate_content.return_value = _fake_gemini_response(out_of_order)
 
-    with patch("app.routes.script.genai.Client", return_value=mock_client):
+    with patch("app.gemini.get_client", return_value=mock_client):
         response = client.post("/api/script", json={"url": "https://www.youtube.com/watch?v=abcdefghijk"})
 
     assert response.status_code == 502
@@ -211,8 +219,42 @@ def test_endpoint_maps_gemini_timeout_to_504() -> None:
     mock_client = MagicMock()
     mock_client.models.generate_content.side_effect = TimeoutError("timed out")
 
-    with patch("app.routes.script.genai.Client", return_value=mock_client):
+    with patch("app.gemini.get_client", return_value=mock_client):
         response = client.post("/api/script", json={"url": "https://www.youtube.com/watch?v=abcdefghijk"})
 
     assert response.status_code == 504
     assert response.json()["error"] == "timeout"
+
+
+def test_script_timeout_env_default_and_override(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("SCRIPT_TIMEOUT_SEC", raising=False)
+    assert config.load_settings().script_timeout_sec == 120.0
+
+    monkeypatch.setenv("SCRIPT_TIMEOUT_SEC", "90")
+    assert config.load_settings().script_timeout_sec == 90.0
+
+
+def test_generate_step_script_uses_script_timeout_not_check_timeout() -> None:
+    mock_client = MagicMock()
+    mock_client.models.generate_content.return_value = _fake_gemini_response({"steps": VALID_STEPS})
+    custom_settings = config.Settings(
+        gemini_api_key="test-key",
+        model_script="gemini-4-neon",
+        model_check="gemini-4-hydrogen",
+        model_tts="",
+        check_media_resolution="MEDIUM",
+        check_thinking_level="LOW",
+        gemini_timeout_sec=15.0,
+        script_timeout_sec=95.0,
+        camera_view="from above, looking down at the paper",
+    )
+
+    steps = gemini.generate_step_script(
+        "dQw4w9WgXcQ",
+        settings=custom_settings,
+        client=mock_client,
+    )
+
+    assert len(steps) == 2
+    call_config = mock_client.models.generate_content.call_args.kwargs["config"]
+    assert call_config.http_options.timeout == 95_000

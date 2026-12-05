@@ -3,21 +3,15 @@
 import json
 import logging
 import re
-import time
-from itertools import pairwise
-from typing import Self
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import urlopen
 
 from fastapi import APIRouter, Request
-from google import genai
-from google.genai import errors as genai_errors
-from google.genai import types
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import BaseModel
 
-from app.config import Settings
+from app import config, gemini
 from app.errors import ApiError
-from app.models import ErrorBody, Step, StepScript
+from app.models import ErrorBody, StepScript
 from app.prompts import PromptLibrary
 from app.script_store import ScriptStore
 
@@ -42,34 +36,11 @@ SCHEMELESS_PREFIXES = (
     "www.youtu.be/",
 )
 
-MAX_GEMINI_ATTEMPTS = 2
-MS_PER_SECOND = 1000
-TIMEOUT_STATUS_CODES = frozenset({408, 504})
-
 
 class ScriptRequest(BaseModel):
     """Request body for POST /api/script."""
 
     url: str
-
-
-class StepList(BaseModel):
-    """Structured output schema Gemini fills: only the list of steps."""
-
-    steps: list[Step] = Field(min_length=1)
-
-    @model_validator(mode="after")
-    def validate_step_order_and_bounds(self) -> Self:
-        expected_numbers = list(range(1, len(self.steps) + 1))
-        if [step.step for step in self.steps] != expected_numbers:
-            raise ValueError("steps must be numbered 1, 2, 3, ... in order")
-        for step in self.steps:
-            if step.start_sec >= step.end_sec:
-                raise ValueError("each step must have start_sec < end_sec")
-        for prev, curr in pairwise(self.steps):
-            if curr.start_sec < prev.start_sec or curr.end_sec < prev.end_sec:
-                raise ValueError("steps must be in chronological order")
-        return self
 
 
 def _not_youtube_error() -> ApiError:
@@ -130,89 +101,6 @@ def fetch_youtube_title(video_id: str) -> str | None:
     return None
 
 
-def _is_timeout_exception(exc: BaseException) -> bool:
-    """Check built-in and HTTP client timeout exceptions without requiring optional packages."""
-    if isinstance(exc, TimeoutError):
-        return True
-    if isinstance(exc, genai_errors.APIError):
-        return exc.code in TIMEOUT_STATUS_CODES or exc.status == "DEADLINE_EXCEEDED"
-    return any(cls.__name__.endswith("TimeoutException") for cls in type(exc).__mro__)
-
-
-def generate_steps(settings: Settings, prompt: str, video_id: str) -> list[Step]:
-    """Call Gemini with the YouTube URL as file_data and validate the returned StepList."""
-    if not settings.gemini_api_key:
-        raise ApiError(
-            status_code=502,
-            body=ErrorBody(error="gemini_failed", message="Gemini API key is not configured."),
-        )
-
-    watch_url = YOUTUBE_WATCH_URL_TEMPLATE.format(video_id=video_id)
-    client = genai.Client(api_key=settings.gemini_api_key)
-    contents = [
-        types.Part(file_data=types.FileData(file_uri=watch_url)),
-        types.Part.from_text(text=prompt),
-    ]
-    gen_config = types.GenerateContentConfig(
-        response_mime_type="application/json",
-        response_schema=StepList,
-        http_options=types.HttpOptions(timeout=int(settings.gemini_timeout_sec * MS_PER_SECOND)),
-    )
-
-    for attempt in range(1, MAX_GEMINI_ATTEMPTS + 1):
-        started = time.perf_counter()
-        try:
-            response = client.models.generate_content(
-                model=settings.model_script,
-                contents=contents,
-                config=gen_config,
-            )
-        except Exception as exc:
-            if _is_timeout_exception(exc):
-                logger.warning("Gemini step_script timed out for %s: %s", video_id, exc)
-                raise ApiError(
-                    status_code=504,
-                    body=ErrorBody(error="timeout", message="Gemini timed out while reading the video."),
-                ) from exc
-            logger.warning("Gemini step_script failed for %s: %s", video_id, exc)
-            raise ApiError(
-                status_code=502,
-                body=ErrorBody(error="gemini_failed", message="Gemini failed to generate a step script."),
-            ) from exc
-
-        latency_ms = round((time.perf_counter() - started) * MS_PER_SECOND)
-        usage = response.usage_metadata
-        logger.info(
-            "Gemini step_script model=%s attempt=%d latency_ms=%d "
-            "prompt_tokens=%s output_tokens=%s total_tokens=%s",
-            settings.model_script,
-            attempt,
-            latency_ms,
-            usage.prompt_token_count if usage else None,
-            usage.candidates_token_count if usage else None,
-            usage.total_token_count if usage else None,
-        )
-
-        raw_text = response.text
-        try:
-            if not raw_text:
-                raise ValueError("empty response text")
-            return StepList.model_validate_json(raw_text).steps
-        except (ValidationError, ValueError) as exc:
-            logger.warning(
-                "Invalid step_script JSON on attempt %d/%d for %s: %s",
-                attempt,
-                MAX_GEMINI_ATTEMPTS,
-                video_id,
-                exc,
-            )
-
-    raise ApiError(
-        status_code=502,
-        body=ErrorBody(error="gemini_failed", message="Gemini returned an invalid step script."),
-    )
-
-
 @router.post("/api/script", response_model=StepScript)
 def create_script(payload: ScriptRequest, request: Request) -> StepScript:
     """Return a preloaded/cached step script or generate and store a new one."""
@@ -222,10 +110,15 @@ def create_script(payload: ScriptRequest, request: Request) -> StepScript:
     if cached is not None:
         return cached
 
-    settings: Settings = request.app.state.settings
+    settings: config.Settings = request.app.state.settings
     prompts: PromptLibrary = request.app.state.prompts
-    prompt = prompts.fill("step_script")
-    steps = generate_steps(settings, prompt, video_id)
+    try:
+        steps = gemini.generate_step_script(video_id, settings=settings, prompts=prompts)
+    except gemini.GeminiTimeoutError as exc:
+        raise ApiError(504, ErrorBody(error="timeout", message=str(exc))) from exc
+    except gemini.GeminiError as exc:
+        raise ApiError(502, ErrorBody(error="gemini_failed", message=str(exc))) from exc
+
     title = fetch_youtube_title(video_id)
     script = StepScript(video_id=video_id, title=title, steps=steps, source="generated")
     store.put(script)
