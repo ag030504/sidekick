@@ -40,6 +40,7 @@ export type CheckResult = {
 };
 
 export type ApiErrorBody = {
-  error: "not_youtube" | "unknown_video" | "bad_input" | "gemini_failed" | "timeout";
+  error:
+    "not_youtube" | "unknown_video" | "bad_input" | "gemini_failed" | "timeout";
   message: string;
 };
