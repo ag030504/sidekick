@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { motion } from "motion/react";
 import { drawAnnotations } from "./annotations";
 import {
   CAMERA_IDEAL_HEIGHT,
@@ -106,6 +107,9 @@ export default function Webcam({ videoRef, annotations = [] }: Props) {
     setCameraId(id);
   }
 
+  const hasAnnotations = annotations.length > 0;
+  const annotationKey = hasAnnotations ? JSON.stringify(annotations) : "empty";
+
   return (
     <div className="panel">
       <div className="panel-label">You</div>
@@ -118,7 +122,14 @@ export default function Webcam({ videoRef, annotations = [] }: Props) {
           playsInline
           muted
         />
-        <canvas className="annotation-canvas" ref={canvasRef} />
+        <motion.canvas
+          key={annotationKey}
+          className="annotation-canvas"
+          ref={canvasRef}
+          initial={hasAnnotations ? { opacity: 0 } : false}
+          animate={{ opacity: hasAnnotations ? 1 : 0 }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
+        />
       </div>
       {error && <p className="error">{error}</p>}
       <label className="camera-picker">
