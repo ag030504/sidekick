@@ -1,0 +1,41 @@
+"""Every setting, path and model ID lives here, read from env vars with defaults."""
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+REPO_DIR = BACKEND_DIR.parent
+
+PROMPTS_DIR = REPO_DIR / "prompts"
+SCRIPTS_DIR = BACKEND_DIR / "data" / "scripts"
+# The Docker image copies the built frontend here. Locally it is absent and Vite serves the UI.
+STATIC_DIR = BACKEND_DIR / "static"
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Runtime settings. Only the API key has no default."""
+
+    gemini_api_key: str
+    model_script: str
+    model_check: str
+    model_tts: str
+    check_media_resolution: str
+    check_thinking_level: str
+    gemini_timeout_sec: float
+    camera_view: str
+
+
+def load_settings() -> Settings:
+    """Read settings from the environment."""
+    return Settings(
+        gemini_api_key=os.environ.get("GEMINI_API_KEY", ""),
+        model_script=os.environ.get("MODEL_SCRIPT", "gemini-4-neon"),
+        model_check=os.environ.get("MODEL_CHECK", "gemini-4-hydrogen"),
+        model_tts=os.environ.get("MODEL_TTS", ""),
+        check_media_resolution=os.environ.get("CHECK_MEDIA_RESOLUTION", "MEDIUM"),
+        check_thinking_level=os.environ.get("CHECK_THINKING_LEVEL", "MINIMAL"),
+        gemini_timeout_sec=float(os.environ.get("GEMINI_TIMEOUT_SEC", "20")),
+        camera_view=os.environ.get("CAMERA_VIEW", "from above, looking down at the paper"),
+    )

@@ -1,0 +1,4 @@
+# Files gcloud does not upload when deploying from source.
+.gcloudignore
+.git
+#!include:.gitignore
