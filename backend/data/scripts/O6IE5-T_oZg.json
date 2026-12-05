@@ -1,0 +1,63 @@
+{
+  "video_id": "O6IE5-T_oZg",
+  "title": "How to write 永 (yǒng)",
+  "source": "preloaded",
+  "steps": [
+    {
+      "step": 1,
+      "start_sec": 8,
+      "end_sec": 10,
+      "instruction": "Draw a short downward-right dot stroke (diǎn) centered at the top of the character.",
+      "check": "A small, slanted teardrop-shaped dot sits cleanly at the top center, angling slightly down to the right.",
+      "common_mistakes": [
+        "Drawing the dot straight up and down instead of angling it slightly to the right",
+        "Making the stroke too long so it looks like a diagonal line rather than a compact dot"
+      ]
+    },
+    {
+      "step": 2,
+      "start_sec": 10,
+      "end_sec": 13,
+      "instruction": "Draw a horizontal-turn-hook stroke (héng zhé gōu) below the dot by moving right, turning straight down into a long vertical line, and flicking a small hook upward to the left at the bottom.",
+      "check": "A short horizontal top turns cleanly into a straight central stem directly beneath the dot, ending in a crisp hook pointing up and left.",
+      "common_mistakes": [
+        "Slanting the long vertical stem instead of pulling it straight down the center",
+        "Leaving off the upward-left hook at the bottom or curving it to the right",
+        "Connecting the top dot directly onto the horizontal bar instead of leaving a small gap"
+      ]
+    },
+    {
+      "step": 3,
+      "start_sec": 13,
+      "end_sec": 15,
+      "instruction": "On the left side of the vertical stem, draw a horizontal-throw stroke (héng piě) by pulling right and slightly up, then turning sharply to sweep downward and left.",
+      "check": "A short horizontal segment sits just left of the center stem and turns smoothly into a curving downward-left stroke that tapers to a point.",
+      "common_mistakes": [
+        "Letting the horizontal part cross through the central vertical stem",
+        "Drawing the downward-left sweep as a stiff straight line instead of a gentle curve",
+        "Starting the stroke too high near the top bar instead of near the middle of the stem"
+      ]
+    },
+    {
+      "step": 4,
+      "start_sec": 15,
+      "end_sec": 17,
+      "instruction": "On the upper right side, draw a short throw stroke (piě) sweeping diagonally downward and left toward the middle of the vertical stem.",
+      "check": "A short, tapering diagonal mark starts on the upper right and angles down to meet the right side of the central stem.",
+      "common_mistakes": [
+        "Extending the stroke too far so it crosses over the central vertical stem"
+      ]
+    },
+    {
+      "step": 5,
+      "start_sec": 17,
+      "end_sec": 19,
+      "instruction": "Draw a press stroke (nà) starting against the middle of the vertical stem and sweeping downward and outward to the right.",
+      "check": "A sweeping rightward diagonal stroke curves gently down from the center stem toward the lower right.",
+      "common_mistakes": [
+        "Starting the stroke too far away from the central stem, leaving a large gap",
+        "Dragging the stroke noticeably lower than the bottom hook of the center stem"
+      ]
+    }
+  ]
+}
