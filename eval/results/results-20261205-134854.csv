@@ -1,0 +1,33 @@
+config,clip_file,video_id,step,expected,verdict,latency_ms,seek_sec,annotations_count,message,notes
+sidekick,s1_long.mov,O6IE5-T_oZg,1,mistake,mistake,4748,8.0,1,"That stroke is a bit too long; try making it a shorter, compact dot.",dot too long
+baseline,s1_long.mov,O6IE5-T_oZg,1,mistake,step_done,5743,,0,"Great first dot! Next, draw the horizontal-vertical-hook stroke.",dot too long
+sidekick,s1_vertical.mov,O6IE5-T_oZg,1,mistake,mistake,5525,8.0,1,That stroke is too vertical and long. Try a short dot angled down-right.,dot vertical
+baseline,s1_vertical.mov,O6IE5-T_oZg,1,mistake,mistake,5524,,1,"Start with a short slanted dot at the top, not a vertical line.",dot vertical
+sidekick,s2_nohook.mov,O6IE5-T_oZg,2,mistake,mistake,10520,12.0,1,Nice straight stem! Add a small hook flicking up and left at the bottom.,no hook
+baseline,s2_nohook.mov,O6IE5-T_oZg,2,mistake,mistake,5223,,1,Don't forget to add the little hook at the bottom-left of that vertical stroke.,no hook
+sidekick,s2_slanted.mov,O6IE5-T_oZg,2,mistake,mistake,4441,11.0,1,Try pulling that vertical line straight down instead of slanting it.,stem slanted
+baseline,s2_slanted.mov,O6IE5-T_oZg,2,mistake,step_done,7327,,0,Great start! Now add the horizontal-left-sweep on the left side.,stem slanted
+sidekick,s2_touching.mov,O6IE5-T_oZg,2,mistake,step_done,4575,,0,Nice! That vertical stem and upward-left hook look super clean.,bar touches dot
+baseline,s2_touching.mov,O6IE5-T_oZg,2,mistake,step_done,4133,,0,Great job on that hook! Now you're ready for the left-side stroke.,bar touches dot
+sidekick,s3_cross.mov,O6IE5-T_oZg,3,mistake,mistake,6489,13.0,1,"Keep the horizontal part to the left of the center stem, don't cross it.",crosses stem
+baseline,s3_cross.mov,O6IE5-T_oZg,3,mistake,step_done,3117,,0,Nice work on that stroke! Ready for the right side.,crosses stem
+sidekick,s3_high.mov,O6IE5-T_oZg,3,mistake,step_done,3475,,0,Nice job! That horizontal-throw stroke looks great.,starts too high
+baseline,s3_high.mov,O6IE5-T_oZg,3,mistake,step_done,3542,,0,Nice work on that stroke! Now add the last two strokes on the right.,starts too high
+sidekick,s4_cross.mov,O6IE5-T_oZg,4,mistake,mistake,4515,15.0,1,That stroke crossed over the center stem. Stop right when it meets the stem.,crosses stem
+baseline,s4_cross.mov,O6IE5-T_oZg,4,mistake,mistake,5126,,1,That diagonal stroke shouldn't cross the vertical line. Try a short stroke on the right.,crosses stem
+sidekick,s5_gap.mov,O6IE5-T_oZg,5,mistake,mistake,5612,17.0,1,Start the right stroke closer to the center stem so there's no gap.,gap from stem
+baseline,s5_gap.mov,O6IE5-T_oZg,5,mistake,step_done,2847,,0,Great job! You've written 永 cleanly with all the strokes in place.,gap from stem
+sidekick,s5_low.mov,O6IE5-T_oZg,5,mistake,step_done,4047,,0,Great job! That press stroke sweeps down cleanly and completes the character.,ends too low
+baseline,s5_low.mov,O6IE5-T_oZg,5,mistake,step_done,5081,,0,Great job! Your 永 character looks balanced and complete.,ends too low
+sidekick,s1_ok.mov,O6IE5-T_oZg,1,step_done,step_done,3446,,0,Great job! Your short downward-right dot is cleanly centered at the top.,correct
+baseline,s1_ok.mov,O6IE5-T_oZg,1,step_done,step_done,8166,,0,Great start! Your top dot is clean and well-placed.,correct
+sidekick,s2_ok.mov,O6IE5-T_oZg,2,step_done,step_done,4498,,0,Great job! That horizontal-turn-hook stroke is clean and ready for the next step.,correct
+baseline,s2_ok.mov,O6IE5-T_oZg,2,step_done,step_done,3538,,0,Nice job on that hook! Now you're ready for the left side.,correct
+sidekick,s3_ok.mov,O6IE5-T_oZg,3,step_done,step_done,5466,,0,Great job! That horizontal-throw stroke on the left looks clean and well-placed.,correct
+baseline,s3_ok.mov,O6IE5-T_oZg,3,step_done,step_done,3099,,0,Nice job on that stroke! Ready for the final right-side strokes.,correct
+sidekick,s4_ok.mov,O6IE5-T_oZg,4,step_done,step_done,3638,,0,Great job! That short diagonal stroke meets the stem cleanly.,correct
+baseline,s4_ok.mov,O6IE5-T_oZg,4,step_done,step_done,7848,,0,Nice work so far! Now add the final right-falling stroke.,correct
+sidekick,s5_ok.mov,O6IE5-T_oZg,5,step_done,step_done,4318,,0,Great job! Your press stroke sweeps down nicely to the right.,correct
+baseline,s5_ok.mov,O6IE5-T_oZg,5,step_done,step_done,3301,,0,"Great job, your 永 is complete and well-proportioned!",correct
+sidekick,s2_ok2.mov,O6IE5-T_oZg,2,step_done,step_done,4182,,0,Great job! That horizontal-turn-hook is clean and straight.,correct again
+baseline,s2_ok2.mov,O6IE5-T_oZg,2,step_done,step_done,4530,,0,Great start! Those first two strokes look clean. Ready for the next one?,correct again

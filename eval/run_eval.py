@@ -189,7 +189,7 @@ def extract_frames(
 
         frames: list[bytes] = []
         for ts in timestamps:
-            frame_idx = min(max(int(round(ts * video_fps)), 0), frame_count - 1)
+            frame_idx = min(max(round(ts * video_fps), 0), frame_count - 1)
             capture.set(cv2.CAP_PROP_POS_FRAMES, frame_idx)
             ok, frame = capture.read()
             if not ok or frame is None:
