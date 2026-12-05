@@ -11,7 +11,7 @@ from app import config
 from app.errors import ApiError
 from app.models import ErrorBody
 from app.prompts import PromptLibrary
-from app.routes import script
+from app.routes import check, script
 from app.script_store import ScriptStore
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -25,6 +25,7 @@ app.state.settings = settings
 app.state.prompts = prompts
 app.state.scripts = scripts
 app.include_router(script.router)
+app.include_router(check.router)
 
 
 @app.exception_handler(ApiError)

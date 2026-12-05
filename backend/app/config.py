@@ -12,6 +12,13 @@ SCRIPTS_DIR = BACKEND_DIR / "data" / "scripts"
 # The Docker image copies the built frontend here. Locally it is absent and Vite serves the UI.
 STATIC_DIR = BACKEND_DIR / "static"
 
+MIN_CHECK_FRAMES = 2
+MAX_CHECK_FRAMES = 6
+MAX_FRAME_BYTES = 500 * 1024
+ALLOWED_FRAME_MIME_TYPES = frozenset({"image/jpeg", "image/jpg"})
+CHECK_PARSE_RETRIES = 1
+UNSURE_FALLBACK_MESSAGE = "I couldn't see that clearly"
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -35,7 +42,7 @@ def load_settings() -> Settings:
         model_check=os.environ.get("MODEL_CHECK", "gemini-4-hydrogen"),
         model_tts=os.environ.get("MODEL_TTS", ""),
         check_media_resolution=os.environ.get("CHECK_MEDIA_RESOLUTION", "MEDIUM"),
-        check_thinking_level=os.environ.get("CHECK_THINKING_LEVEL", "MINIMAL"),
+        check_thinking_level=os.environ.get("CHECK_THINKING_LEVEL", "LOW"),
         gemini_timeout_sec=float(os.environ.get("GEMINI_TIMEOUT_SEC", "20")),
         camera_view=os.environ.get("CAMERA_VIEW", "from above, looking down at the paper"),
     )
