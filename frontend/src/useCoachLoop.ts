@@ -1,6 +1,6 @@
 /** Captures webcam frames into a ring buffer, watches motion, and triggers /api/check on pauses. */
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { ApiError, checkFrames } from "./api";
 import {
   CAPTURE_INTERVAL_MS,
@@ -19,6 +19,7 @@ import type { CheckResult } from "./types";
 
 type Options = {
   active: boolean;
+  paused?: boolean;
   videoRef: RefObject<HTMLVideoElement | null>;
   videoId: string | null;
   step: number;
@@ -30,6 +31,7 @@ export type CoachLoopState = {
   motion: number;
   looking: boolean;
   bufferedFrames: number;
+  getRecentFrames: () => Blob[];
 };
 
 function canvasToJpegBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
@@ -87,6 +89,7 @@ function meanAbsDiff(a: Uint8Array, b: Uint8Array): number {
 
 export function useCoachLoop({
   active,
+  paused = false,
   videoRef,
   videoId,
   step,
@@ -97,13 +100,22 @@ export function useCoachLoop({
   const [looking, setLooking] = useState(false);
   const [bufferedFrames, setBufferedFrames] = useState(0);
 
+  const bufferRef = useRef<Blob[]>([]);
+  const pausedRef = useRef(paused);
   const onResultRef = useRef(onResult);
   const onErrorRef = useRef(onError);
+  pausedRef.current = paused;
   onResultRef.current = onResult;
   onErrorRef.current = onError;
 
+  const getRecentFrames = useCallback(
+    () => bufferRef.current.slice(-CHECK_FRAME_COUNT),
+    [],
+  );
+
   useEffect(() => {
     if (!active || !videoId) {
+      bufferRef.current = [];
       setMotion(0);
       setLooking(false);
       setBufferedFrames(0);
@@ -117,7 +129,7 @@ export function useCoachLoop({
     let stillSinceMs: number | null = null;
     let lastSentAtMs = Date.now();
     let prevGray: Uint8Array | null = null;
-    const buffer: Blob[] = [];
+    bufferRef.current = [];
 
     const frameCanvas = document.createElement("canvas");
     const motionCanvas = document.createElement("canvas");
@@ -168,6 +180,7 @@ export function useCoachLoop({
         if (cancelled) return;
 
         if (blob) {
+          const buffer = bufferRef.current;
           buffer.push(blob);
           if (buffer.length > FRAME_BUFFER_SIZE) {
             buffer.shift();
@@ -181,6 +194,12 @@ export function useCoachLoop({
         prevGray = currGray;
         setMotion(diff);
 
+        if (pausedRef.current) {
+          sawHighMotion = false;
+          stillSinceMs = null;
+          return;
+        }
+
         const now = Date.now();
         if (diff >= MOTION_HIGH_THRESHOLD) {
           sawHighMotion = true;
@@ -191,7 +210,7 @@ export function useCoachLoop({
           stillSinceMs = null;
         }
 
-        if (inFlight || buffer.length < CHECK_FRAME_COUNT) return;
+        if (inFlight || bufferRef.current.length < CHECK_FRAME_COUNT) return;
 
         const pausedAfterMotion =
           sawHighMotion &&
@@ -204,7 +223,7 @@ export function useCoachLoop({
           sawHighMotion = false;
           stillSinceMs = null;
           lastSentAtMs = now;
-          const lastFrames = buffer.slice(-CHECK_FRAME_COUNT);
+          const lastFrames = bufferRef.current.slice(-CHECK_FRAME_COUNT);
           void sendCheck(lastFrames);
         }
       } finally {
@@ -222,5 +241,5 @@ export function useCoachLoop({
     };
   }, [active, videoId, step, videoRef]);
 
-  return { motion, looking, bufferedFrames };
+  return { motion, looking, bufferedFrames, getRecentFrames };
 }

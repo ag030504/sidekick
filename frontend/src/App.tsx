@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, fetchScript } from "./api";
+import AskZoe from "./AskZoe";
 import {
   DEMO_TUTORIAL_URL,
   MISTAKE_REPEAT_COOLDOWN_MS,
@@ -28,6 +29,7 @@ export default function App() {
   const [lastVerdict, setLastVerdict] = useState<Verdict | null>(null);
   const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
   const [showDebug, setShowDebug] = useState(false);
+  const [askPaused, setAskPaused] = useState(false);
 
   const playerRef = useRef<YouTubePlayer | null>(null);
   const cameraRef = useRef<HTMLVideoElement>(null);
@@ -200,8 +202,9 @@ export default function App() {
     setError(message);
   }, []);
 
-  const { motion, looking, bufferedFrames } = useCoachLoop({
+  const { motion, looking, bufferedFrames, getRecentFrames } = useCoachLoop({
     active: coaching && script !== null && currentStep !== undefined,
+    paused: askPaused,
     videoRef: cameraRef,
     videoId: script?.video_id ?? null,
     step: currentStep?.step ?? 1,
@@ -272,6 +275,19 @@ export default function App() {
         <div className="mistake-caption" role="alert">
           {caption}
         </div>
+      )}
+
+      {script && currentStep && (
+        <AskZoe
+          videoId={script.video_id}
+          step={currentStep.step}
+          stepEndSec={currentStep.end_sec}
+          lastCaption={caption}
+          getRecentFrames={getRecentFrames}
+          videoRef={cameraRef}
+          replaySegment={replaySegment}
+          onPauseChange={setAskPaused}
+        />
       )}
 
       <section className="stage">

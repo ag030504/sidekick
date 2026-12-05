@@ -39,6 +39,11 @@ export type CheckResult = {
   latency_ms: number;
 };
 
+export type AskAnswer = {
+  answer: string;
+  seek_sec: number | null;
+};
+
 export type ApiErrorBody = {
   error:
     "not_youtube" | "unknown_video" | "bad_input" | "gemini_failed" | "timeout";

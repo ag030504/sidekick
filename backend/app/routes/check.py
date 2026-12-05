@@ -14,7 +14,7 @@ from app.script_store import ScriptStore
 router = APIRouter()
 
 
-async def _read_validated_frames(uploads: list[UploadFile]) -> list[bytes]:
+async def read_validated_frames(uploads: list[UploadFile]) -> list[bytes]:
     if not config.MIN_CHECK_FRAMES <= len(uploads) <= config.MAX_CHECK_FRAMES:
         raise ApiError(
             400,
@@ -84,7 +84,7 @@ async def check_step(
             ),
         )
 
-    frame_bytes = await _read_validated_frames(frames)
+    frame_bytes = await read_validated_frames(frames)
 
     try:
         return await asyncio.to_thread(

@@ -27,4 +27,12 @@ export const MAX_GAP_MS = 6_000;
 
 export const MISTAKE_REPEAT_COOLDOWN_MS = 10_000;
 export const SPEECH_FALLBACK_MS = 4_000;
+export const SPEECH_RATE = 1.0;
+export const SPEECH_PITCH = 1.05;
+export const PREFERRED_VOICES = [
+  "Zoe (Premium)",
+  "Ava (Premium)",
+  "Samantha (Enhanced)",
+  "Google US English",
+] as const;
 export const REPLAY_POLL_MS = 200;

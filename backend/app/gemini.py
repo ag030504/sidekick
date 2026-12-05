@@ -13,7 +13,7 @@ from google.genai import types
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from app import config
-from app.models import Annotation, CheckResult, CheckVerdict, Step, StepScript
+from app.models import Annotation, AskAnswer, CheckResult, CheckVerdict, Step, StepScript
 from app.prompts import PromptLibrary
 
 logger = logging.getLogger(__name__)
@@ -335,3 +335,77 @@ def generate_step_script(
             )
 
     raise GeminiError("Gemini returned an invalid step script")
+
+
+def ask_question(
+    frames: list[bytes],
+    script: StepScript,
+    step: int,
+    question: str,
+    last_message: str = "",
+    *,
+    settings: config.Settings | None = None,
+    prompts: PromptLibrary | None = None,
+    client: genai.Client | None = None,
+) -> AskAnswer:
+    """Answer a learner's spoken question about the last frame using MODEL_CHECK."""
+    if not config.MIN_CHECK_FRAMES <= len(frames) <= config.MAX_CHECK_FRAMES:
+        raise ValueError(f"Expected {config.MIN_CHECK_FRAMES} to {config.MAX_CHECK_FRAMES} frames")
+    if not 1 <= step <= len(script.steps):
+        raise ValueError(f"Step {step} is out of range (1 to {len(script.steps)})")
+
+    active_settings = settings or config.load_settings()
+    active_prompts = prompts or _get_default_prompts()
+    gemini_client = client or get_client(active_settings)
+
+    step_obj = script.steps[step - 1]
+    prompt_text = active_prompts.fill(
+        "ask",
+        step=step_obj.step,
+        instruction=step_obj.instruction,
+        check=step_obj.check,
+        last_message=last_message.strip() or "(nothing yet)",
+        question=question.strip(),
+        start_sec=f"{step_obj.start_sec:g}",
+        end_sec=f"{step_obj.end_sec:g}",
+    )
+    contents: list[Any] = [
+        *[types.Part.from_bytes(data=frame, mime_type="image/jpeg") for frame in frames],
+        prompt_text,
+    ]
+    gen_config = types.GenerateContentConfig(
+        response_mime_type="application/json",
+        response_schema=AskAnswer,
+        media_resolution=_resolve_media_resolution(active_settings.check_media_resolution),
+        thinking_config=types.ThinkingConfig(
+            thinking_level=_resolve_thinking_level(active_settings.check_thinking_level),
+        ),
+        http_options=types.HttpOptions(timeout=int(active_settings.gemini_timeout_sec * 1000)),
+    )
+
+    call_start = time.perf_counter()
+    try:
+        response = gemini_client.models.generate_content(
+            model=active_settings.model_check,
+            contents=contents,
+            config=gen_config,
+        )
+    except (TimeoutError, httpx.TimeoutException) as exc:
+        raise GeminiTimeoutError("Gemini ask request timed out") from exc
+    except genai_errors.APIError as exc:
+        if exc.code in (408, 504):
+            raise GeminiTimeoutError("Gemini ask request timed out") from exc
+        raise GeminiError(f"Gemini API error ({exc.code}): {exc.message}") from exc
+    except httpx.HTTPError as exc:
+        raise GeminiError(f"Gemini HTTP error: {exc}") from exc
+
+    latency_ms = round((time.perf_counter() - call_start) * 1000)
+    _log_usage(active_settings.model_check, latency_ms, response)
+
+    raw_text = getattr(response, "text", None)
+    if not raw_text or not raw_text.strip():
+        raise GeminiError("Gemini returned an empty answer")
+    try:
+        return AskAnswer.model_validate_json(raw_text)
+    except ValidationError as exc:
+        raise GeminiError("Gemini returned an invalid answer") from exc

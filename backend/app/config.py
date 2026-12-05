@@ -19,6 +19,8 @@ ALLOWED_FRAME_MIME_TYPES = frozenset({"image/jpeg", "image/jpg"})
 CHECK_PARSE_RETRIES = 1
 SCRIPT_PARSE_RETRIES = 1
 UNSURE_FALLBACK_MESSAGE = "I couldn't see that clearly"
+MIN_QUESTION_LEN = 1
+MAX_QUESTION_LEN = 300
 
 
 @dataclass(frozen=True)

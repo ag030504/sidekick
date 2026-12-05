@@ -93,6 +93,13 @@ class CheckResult(CheckVerdict):
     latency_ms: int = Field(ge=0)
 
 
+class AskAnswer(BaseModel):
+    """What /api/ask returns when the learner asks a question about their work."""
+
+    answer: str = Field(min_length=1)
+    seek_sec: float | None = Field(default=None, ge=0)
+
+
 class ErrorBody(BaseModel):
     """The JSON body of every error response."""
 
