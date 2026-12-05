@@ -38,7 +38,9 @@ export default function StepList({
               <span className="step-number">
                 {isDone ? "✓" : step.step}
               </span>
-              <span className="step-text">{step.instruction}</span>
+              <span className="step-text" title={step.instruction}>
+                {step.instruction}
+              </span>
               <span className="step-time">
                 {formatTime(step.start_sec)} to {formatTime(step.end_sec)}
               </span>

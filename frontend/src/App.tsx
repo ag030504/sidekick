@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { AnimatePresence, motion, useAnimate } from "motion/react";
 import { ApiError, fetchScript } from "./api";
 import {
   DEMO_TUTORIAL_URL,
@@ -13,6 +14,14 @@ import { useCoachLoop } from "./useCoachLoop";
 import Webcam from "./Webcam";
 import type { YouTubePlayer } from "./youtube";
 
+type CoachCaption = {
+  id: number;
+  text: string;
+  verdict: Verdict;
+};
+
+const EMPTY_CAPTION_TEXT = "Pause after each stroke and I'll check it.";
+
 export default function App() {
   const [url, setUrl] = useState(DEMO_TUTORIAL_URL);
   const [script, setScript] = useState<StepScript | null>(null);
@@ -23,7 +32,8 @@ export default function App() {
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(
     () => new Set(),
   );
-  const [caption, setCaption] = useState<string | null>(null);
+  const [caption, setCaption] = useState<CoachCaption | null>(null);
+  const [stepDonePulse, setStepDonePulse] = useState(0);
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [lastVerdict, setLastVerdict] = useState<Verdict | null>(null);
   const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
@@ -33,7 +43,9 @@ export default function App() {
   const cameraRef = useRef<HTMLVideoElement>(null);
   const replayTimerRef = useRef<number | null>(null);
   const replayGenRef = useRef(0);
+  const captionIdRef = useRef(0);
   const lastMistakeRef = useRef<{ step: number; at: number } | null>(null);
+  const [cardScope, animateCard] = useAnimate<HTMLDivElement>();
 
   const clearReplayTimer = useCallback(() => {
     replayGenRef.current += 1;
@@ -84,6 +96,23 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  useEffect(() => {
+    if (stepDonePulse === 0 || !cardScope.current) return;
+    void animateCard(
+      cardScope.current,
+      {
+        borderColor: ["#ffd400", "#3ddc84", "#3ddc84", "#ffd400"],
+        boxShadow: [
+          "0 0 0 0px rgba(61, 220, 132, 0)",
+          "0 0 0 6px rgba(61, 220, 132, 0.55)",
+          "0 0 0 10px rgba(61, 220, 132, 0)",
+          "0 0 0 0px rgba(61, 220, 132, 0)",
+        ],
+      },
+      { duration: 0.75, ease: "easeOut" },
+    );
+  }, [stepDonePulse, animateCard, cardScope]);
+
   async function loadTutorial(event: FormEvent) {
     event.preventDefault();
     clearReplayTimer();
@@ -92,6 +121,7 @@ export default function App() {
     setLoading(true);
     setError(null);
     setCaption(null);
+    setStepDonePulse(0);
     setAnnotations([]);
     setLastVerdict(null);
     setCompletedSteps(new Set());
@@ -158,7 +188,12 @@ export default function App() {
           return;
         }
         lastMistakeRef.current = { step: currentStep.step, at: now };
-        setCaption(result.message);
+        captionIdRef.current += 1;
+        setCaption({
+          id: captionIdRef.current,
+          text: result.message,
+          verdict: "mistake",
+        });
         clearReplayTimer();
         const gen = replayGenRef.current;
         const startSec = result.seek_sec ?? currentStep.start_sec;
@@ -174,7 +209,13 @@ export default function App() {
       if (result.verdict === "step_done") {
         clearReplayTimer();
         lastMistakeRef.current = null;
-        setCaption(null);
+        captionIdRef.current += 1;
+        setCaption({
+          id: captionIdRef.current,
+          text: result.message,
+          verdict: "step_done",
+        });
+        setStepDonePulse((count) => count + 1);
         void speak(result.message);
         setCompletedSteps((prev) => {
           const next = new Set(prev);
@@ -200,7 +241,11 @@ export default function App() {
     setError(message);
   }, []);
 
-  const { motion, looking, bufferedFrames } = useCoachLoop({
+  const {
+    motion: motionLevel,
+    looking,
+    bufferedFrames,
+  } = useCoachLoop({
     active: coaching && script !== null && currentStep !== undefined,
     videoRef: cameraRef,
     videoId: script?.video_id ?? null,
@@ -209,13 +254,18 @@ export default function App() {
     onError: handleCheckError,
   });
 
-  const statusDotClass = looking
-    ? "status-dot status-dot-looking"
-    : lastVerdict === "mistake"
-      ? "status-dot status-dot-mistake"
-      : lastVerdict === "ok" || lastVerdict === "step_done"
-        ? "status-dot status-dot-ok"
-        : "status-dot status-dot-unsure";
+  const statusDotClass = !coaching
+    ? "status-dot status-dot-idle"
+    : looking
+      ? "status-dot status-dot-looking"
+      : "status-dot status-dot-ok";
+
+  const captionClass =
+    caption?.verdict === "mistake"
+      ? "coach-caption coach-caption-mistake"
+      : caption?.verdict === "step_done"
+        ? "coach-caption coach-caption-done"
+        : "coach-caption coach-caption-empty";
 
   return (
     <main className="app">
@@ -243,19 +293,32 @@ export default function App() {
             >
               {coaching ? "Stop" : "Start coaching"}
             </button>
-            {coaching && (
-              <span
-                className={statusDotClass}
-                title={
-                  looking
+            <span
+              className={
+                coaching
+                  ? "status-pill status-pill-watching"
+                  : "status-pill status-pill-idle"
+              }
+              title={
+                coaching
+                  ? looking
                     ? "Looking closely..."
                     : lastVerdict
                       ? `Last verdict: ${lastVerdict}`
                       : "Watching"
-                }
-                aria-label={looking ? "Looking closely" : "Coach status"}
-              />
-            )}
+                  : "Idle"
+              }
+              aria-label={
+                coaching
+                  ? looking
+                    ? "Watching, looking closely"
+                    : "Watching"
+                  : "Idle"
+              }
+            >
+              <span className={statusDotClass} aria-hidden="true" />
+              {coaching ? "Watching" : "Idle"}
+            </span>
           </div>
         )}
       </header>
@@ -267,12 +330,6 @@ export default function App() {
         </p>
       )}
       {error && <p className="error">{error}</p>}
-
-      {caption && (
-        <div className="mistake-caption" role="alert">
-          {caption}
-        </div>
-      )}
 
       <section className="stage">
         {script ? (
@@ -287,7 +344,7 @@ export default function App() {
 
       {script && currentStep && (
         <section className="steps">
-          <div className="current-step">
+          <div ref={cardScope} className="current-step">
             <div className="current-step-label">
               Step {currentStep.step} of {script.steps.length}
               {completedSteps.has(currentStep.step) && (
@@ -311,6 +368,20 @@ export default function App() {
                 Next step
               </button>
             </div>
+            <div className={captionClass} aria-live="polite">
+              <AnimatePresence mode="wait">
+                <motion.p
+                  key={caption ? caption.id : "empty"}
+                  className="coach-caption-text"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22, ease: "easeOut" }}
+                >
+                  {caption ? caption.text : EMPTY_CAPTION_TEXT}
+                </motion.p>
+              </AnimatePresence>
+            </div>
           </div>
           <StepList
             steps={script.steps}
@@ -325,7 +396,7 @@ export default function App() {
         <div className="corner-hud">
           {showDebug && (
             <span className="debug-readout">
-              motion: {motion.toFixed(1)} | frames: {bufferedFrames}
+              motion: {motionLevel.toFixed(1)} | frames: {bufferedFrames}
               {looking ? " | looking..." : ""}
             </span>
           )}
