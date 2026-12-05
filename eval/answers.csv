@@ -1,0 +1,17 @@
+clip_file,video_id,step,expected,mistake_second,notes
+s1_long.mov,O6IE5-T_oZg,1,mistake,,dot too long
+s1_vertical.mov,O6IE5-T_oZg,1,mistake,,dot vertical
+s2_nohook.mov,O6IE5-T_oZg,2,mistake,,no hook
+s2_slanted.mov,O6IE5-T_oZg,2,mistake,,stem slanted
+s2_touching.mov,O6IE5-T_oZg,2,mistake,,bar touches dot
+s3_cross.mov,O6IE5-T_oZg,3,mistake,,crosses stem
+s3_high.mov,O6IE5-T_oZg,3,mistake,,starts too high
+s4_cross.mov,O6IE5-T_oZg,4,mistake,,crosses stem
+s5_gap.mov,O6IE5-T_oZg,5,mistake,,gap from stem
+s5_low.mov,O6IE5-T_oZg,5,mistake,,ends too low
+s1_ok.mov,O6IE5-T_oZg,1,step_done,,correct
+s2_ok.mov,O6IE5-T_oZg,2,step_done,,correct
+s3_ok.mov,O6IE5-T_oZg,3,step_done,,correct
+s4_ok.mov,O6IE5-T_oZg,4,step_done,,correct
+s5_ok.mov,O6IE5-T_oZg,5,step_done,,correct
+s2_ok2.mov,O6IE5-T_oZg,2,step_done,,correct again
