@@ -1,7 +1,7 @@
 /** Calls to the Sidekick backend. */
 
-import { SCRIPT_TIMEOUT_MS } from "./config";
-import type { ApiErrorBody, StepScript } from "./types";
+import { CHECK_TIMEOUT_MS, SCRIPT_TIMEOUT_MS } from "./config";
+import type { ApiErrorBody, CheckResult, StepScript } from "./types";
 
 /** An error with a message that is safe to show the user. */
 export class ApiError extends Error {}
@@ -39,4 +39,32 @@ export async function fetchScript(url: string): Promise<StepScript> {
   }
   if (!response.ok) throw await errorFrom(response);
   return (await response.json()) as StepScript;
+}
+
+export async function checkFrames(
+  frames: Blob[],
+  videoId: string,
+  step: number,
+): Promise<CheckResult> {
+  const form = new FormData();
+  form.append("video_id", videoId);
+  form.append("step", String(step));
+  frames.forEach((blob, index) => {
+    form.append("frames", blob, `frame_${index + 1}.jpg`);
+  });
+
+  let response: Response;
+  try {
+    response = await fetch("/api/check", {
+      method: "POST",
+      body: form,
+      signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
+    });
+  } catch {
+    throw new ApiError(
+      "Could not reach the server to check your frames. Trying again shortly.",
+    );
+  }
+  if (!response.ok) throw await errorFrom(response);
+  return (await response.json()) as CheckResult;
 }

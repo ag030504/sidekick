@@ -5,6 +5,7 @@
   --text: #f5f6f7;
   --muted: #b8bec7;
   --accent: #ffd400;
+  --ok: #3ddc84;
   --error: #ff6b6b;
   font-family:
     system-ui,
@@ -221,4 +222,116 @@ button[type="submit"] {
 .step-time {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.step-done {
+  border-color: var(--ok);
+}
+
+.step-done .step-number {
+  color: var(--ok);
+}
+
+.step-done-badge {
+  margin-left: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--ok);
+  color: #000;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.coach-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.coach-btn {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #000;
+  font-weight: 700;
+}
+
+.coach-btn-stop {
+  background: var(--error);
+  border-color: var(--error);
+  color: #000;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.status-dot-ok {
+  background: var(--ok);
+}
+
+.status-dot-mistake {
+  background: var(--error);
+}
+
+.status-dot-unsure {
+  background: var(--muted);
+}
+
+.status-dot-looking {
+  background: var(--accent);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+.mistake-caption {
+  margin-top: 20px;
+  padding: 18px 24px;
+  border: 3px solid var(--error);
+  border-radius: 12px;
+  background: #2b1416;
+  color: var(--text);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.corner-hud {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  z-index: 20;
+}
+
+.debug-readout,
+.latency-badge {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(26, 29, 34, 0.92);
+  border: 1px solid var(--muted);
+  color: var(--text);
+}
+
+.latency-badge {
+  color: var(--muted);
 }
