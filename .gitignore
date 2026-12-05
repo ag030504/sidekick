@@ -1,0 +1,7 @@
+
+.env
+node_modules/
+frontend/dist/
+eval/clips/
+__pycache__/
+.venv/
